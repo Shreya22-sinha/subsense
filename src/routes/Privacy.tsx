@@ -37,8 +37,9 @@ export default function Privacy() {
         </Part>
         <Part title="If you use the demo">
           <p>
-            Demo data stays in your browser. We only add 1 to a daily count of demo visits, with
-            nothing that identifies you.
+            Demo data stays in your browser. We add 1 to a daily count of demo visits, and the
+            analytics described below records how the demo is used, with nothing that identifies
+            you.
           </p>
         </Part>
         <Part title="Why">
@@ -56,6 +57,13 @@ export default function Privacy() {
           <p>
             Supabase stores the accounts and data, and the website's host and Google Fonts receive
             normal technical details such as your IP address when the page loads.
+          </p>
+          <p>
+            PostHog, an analytics service in the EU, counts visits and records which screens you
+            open and which buttons you press (for example "added a subscription"), using a random
+            ID saved in your browser. If you have an account, it is linked by an ID number, not
+            your name or email. It never receives what you type, such as subscription names,
+            prices or notes, and it doesn't record your screen.
           </p>
         </Part>
         <Part title="Please don't enter">

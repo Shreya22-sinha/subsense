@@ -3,6 +3,7 @@
  * browser and never needs the database.
  */
 import { create } from 'zustand';
+import { forgetUser, identifyUser, setDemo, track } from '@/analytics';
 import { cloud, CloudError, type CloudErrorCode } from '@/cloud';
 import { buildDemoData, DEMO_USER } from '@/data/demoAccount';
 import { newId } from '@/lib/id';
@@ -80,6 +81,7 @@ async function openAccount(user: User): Promise<void> {
   bindDataStoreToUser(null);
   useClockStore.getState().resetOffset();
   await openCloudUser(user.id);
+  identifyUser(user.id);
   cloud()
     .recordOpen()
     .catch(() => undefined); // only a statistic
@@ -153,16 +155,21 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         signedOutByUser: false,
         status: 'ready',
       });
+      setDemo(true);
+      track('demo_started');
       countDemoVisit();
     },
 
     logout: async () => {
       busy += 1;
       try {
+        track('logged_out');
         if (get().user?.isDemo) {
+          setDemo(false);
           bindDataStoreToUser(null);
           useClockStore.getState().resetOffset();
         } else {
+          forgetUser();
           await closeCloudUser();
           await cloud()
             .signOut()
@@ -179,6 +186,8 @@ export const useAuthStore = create<AuthState>()((set, get) => {
       busy += 1;
       try {
         await cloud().deleteAccount();
+        track('account_deleted');
+        forgetUser();
         await closeCloudUser({ discard: true });
         clearSession();
         set({ user: null, sessionUserId: null, signedOutByUser: true });
@@ -192,6 +201,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
 
     resetDemo: () => {
       if (!get().user?.isDemo) return;
+      track('demo_reset');
       useClockStore.getState().resetOffset();
       writeUserData(DEMO_ID, buildDemo());
     },
@@ -226,6 +236,7 @@ export async function initAuth(): Promise<void> {
   if (isDemoSession()) {
     if (!readCachedData(DEMO_ID, localStorage)) writeUserData(DEMO_ID, buildDemo());
     bindDataStoreToUser(DEMO_ID);
+    setDemo(true);
     useAuthStore.setState({ user: demoUser(), sessionUserId: DEMO_ID, status: 'ready' });
     return;
   }

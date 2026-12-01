@@ -9,10 +9,11 @@
  */
 import { create } from 'zustand';
 import { persist, type PersistStorage, type StorageValue } from 'zustand/middleware';
+import { track } from '@/analytics';
 import { emptyUserData, isUserData } from '@/engine/userData';
 import { newId } from '@/lib/id';
 import { STORAGE_KEYS } from '@/lib/storageKeys';
-import type { UserData } from '@/types/models';
+import { ACTIVITY_GROUPS, type ActivityType, type UserData } from '@/types/models';
 import { getNowIso } from './clockStore';
 import { createActionSlice } from './slices/actionSlice';
 import { createPickSlice } from './slices/pickSlice';
@@ -26,6 +27,8 @@ export type { DataState } from './slices/types';
 export type { DeletedSnapshot } from './slices/subscriptionSlice';
 
 const DATA_VERSION = 1;
+/** Billing entries are written by the app itself (renewals, trials ending), not by the person. */
+const AUTOMATIC: ReadonlySet<ActivityType> = new Set(ACTIVITY_GROUPS.Billing);
 let activeUserId: string | null = null;
 let activeStorage: Storage | null = null;
 
@@ -96,6 +99,8 @@ export const useDataStore = create<DataState>()(
             },
           ],
         });
+        // Only the kind of action is sent, never `text` or `data`: they hold names and prices.
+        if (!AUTOMATIC.has(type)) track(type);
         return id;
       },
 
